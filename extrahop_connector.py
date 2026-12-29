@@ -110,16 +110,24 @@ class ExtrahopConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_VALID_INT_MESSAGE.format(param=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, EXTRAHOP_VALID_INT_MESSAGE.format(param=key)
+                    ), None
 
                 parameter = int(parameter)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_VALID_INT_MESSAGE.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_VALID_INT_MESSAGE.format(param=key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_NON_NEG_INT_MESSAGE.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_NON_NEG_INT_MESSAGE.format(param=key)
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_NON_NEG_NON_ZERO_INT_MESSAGE.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_NON_NEG_NON_ZERO_INT_MESSAGE.format(param=key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -131,20 +139,27 @@ class ExtrahopConnector(BaseConnector):
             if location_id.isdigit():
                 return RetVal(phantom.APP_SUCCESS, int(location_id))
         # return error in any other case
-        return RetVal(action_result.set_status(phantom.APP_ERROR, "Unable to parse ExtraHop location header"), location)
+        return RetVal(
+            action_result.set_status(phantom.APP_ERROR, "Unable to parse ExtraHop location header"),
+            location,
+        )
 
     def _get_extrahop_api_device_id(self, param, action_result):
         eh_api_id = param.get("eh_api_id")
         active_from = param.get("minutes")
         if eh_api_id is not None:
-            ret_val, eh_api_id = self._validate_integer(action_result, eh_api_id, EXTRAHOP_EH_API_ID_KEY, True)
+            ret_val, eh_api_id = self._validate_integer(
+                action_result, eh_api_id, EXTRAHOP_EH_API_ID_KEY, True
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
             return RetVal(phantom.APP_SUCCESS, eh_api_id)
 
         ip_address = param.get("ip")
         if not ip_address:
-            return action_result.set_status(phantom.APP_ERROR, "Please provide at least one of 'ip' and 'eh_api_id' parameters"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please provide at least one of 'ip' and 'eh_api_id' parameters"
+            ), None
 
         data = {"limit": 1, "filter": {"field": "ipaddr", "operator": "=", "operand": ip_address}}
         if active_from:
@@ -153,7 +168,9 @@ class ExtrahopConnector(BaseConnector):
         self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(EXTRAHOP_DEVICES_ENDPOINT))
 
         # make rest call to get the device
-        ret_val, get_devices_response = self._make_rest_call(EXTRAHOP_DEVICES_ENDPOINT, action_result, json=data, method="post")
+        ret_val, get_devices_response = self._make_rest_call(
+            EXTRAHOP_DEVICES_ENDPOINT, action_result, json=data, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, reassemble RetVal and return
@@ -162,20 +179,27 @@ class ExtrahopConnector(BaseConnector):
         # Grab device ID from response
         # TODO how to handle more than one device being returned (currently will just take the first)
         if get_devices_response and get_devices_response[0] and "id" in get_devices_response[0]:
-            ret_val, eh_api_id = self._validate_integer(action_result, get_devices_response[0]["id"], EXTRAHOP_EH_API_ID_KEY)
+            ret_val, eh_api_id = self._validate_integer(
+                action_result, get_devices_response[0]["id"], EXTRAHOP_EH_API_ID_KEY
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
             return RetVal(phantom.APP_SUCCESS, eh_api_id)
         else:
             # Handle device not being found
-            return action_result.set_status(phantom.APP_ERROR, f"ExtraHop device not found with IP {ip_address}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"ExtraHop device not found with IP {ip_address}"
+            ), None
 
     def _process_empty_response(self, response, action_result):
         if response.status_code in [200, 201, 204, 207]:
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, f"Status code: {response.status_code}. Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Status code: {response.status_code}. Empty response and no information in the header",
+            ),
             None,
         )
 
@@ -212,14 +236,21 @@ class ExtrahopConnector(BaseConnector):
             resp_json = r.json() if r.text else {}
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -238,18 +269,31 @@ class ExtrahopConnector(BaseConnector):
             os.makedirs(local_dir)
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, "Unable to create temporary vault folder.", self._get_error_message_from_exception(e)
+                phantom.APP_ERROR,
+                "Unable to create temporary vault folder.",
+                self._get_error_message_from_exception(e),
             )
 
         filename = self._response_headers["Content-Disposition"].split("filename=")[-1]
         filename = os.path.basename(filename.replace('"', ""))
         if not filename or filename in {".", ".."} or "/" in filename or "\\" in filename:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "Invalid packet capture filename returned by ExtraHop"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, "Invalid packet capture filename returned by ExtraHop"
+                ),
+                None,
+            )
 
         local_dir = os.path.realpath(local_dir)
         file_path = os.path.realpath(os.path.join(local_dir, filename))
         if os.path.commonpath([local_dir, file_path]) != local_dir:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "Packet capture filename escapes the vault temporary directory"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Packet capture filename escapes the vault temporary directory",
+                ),
+                None,
+            )
 
         self.file_path = file_path
         try:
@@ -258,14 +302,19 @@ class ExtrahopConnector(BaseConnector):
                     f.write(chunk)
         except Exception as e:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, f"Unable to write file to disk. Error: {self._get_error_message_from_exception(e)}"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Unable to write file to disk. Error: {self._get_error_message_from_exception(e)}",
+                ),
                 None,
             )
 
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, None)
 
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -325,7 +374,9 @@ class ExtrahopConnector(BaseConnector):
         }
         url = f"{self._base_url}{EXTRAHOP_TOKEN_ENDPOINT}"
 
-        ret_val, resp_json = self._make_main_rest_call(url, action_result, headers=headers, data=data, method="post")
+        ret_val, resp_json = self._make_main_rest_call(
+            url, action_result, headers=headers, data=data, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -385,18 +436,26 @@ class ExtrahopConnector(BaseConnector):
 
         headers["Authorization"] = f"Bearer {self._access_token}"
 
-        ret_val, resp_json = self._make_main_rest_call(url, action_result, headers, params, data, json, method)
+        ret_val, resp_json = self._make_main_rest_call(
+            url, action_result, headers, params, data, json, method
+        )
 
         # If token is expired or invalid, generate a new token
         msg = action_result.get_message()
-        if phantom.is_fail(ret_val) and msg and any(invalid_msg in msg for invalid_msg in EXTRAHOP_EXPIRED_TOKEN_MESSAGES):
+        if (
+            phantom.is_fail(ret_val)
+            and msg
+            and any(invalid_msg in msg for invalid_msg in EXTRAHOP_EXPIRED_TOKEN_MESSAGES)
+        ):
             self.debug_print("Token is expired or invalid")
             ret_val = self._generate_new_access_token(action_result)
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
 
             headers.update({"Authorization": f"Bearer {self._access_token}"})
-            ret_val, resp_json = self._make_main_rest_call(url, action_result, headers, params, data, json, method)
+            ret_val, resp_json = self._make_main_rest_call(
+                url, action_result, headers, params, data, json, method
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
         elif phantom.is_fail(ret_val):
@@ -404,11 +463,15 @@ class ExtrahopConnector(BaseConnector):
 
         return phantom.APP_SUCCESS, resp_json
 
-    def _make_main_rest_call(self, url, action_result, headers=None, params=None, data=None, json=None, method="get"):
+    def _make_main_rest_call(
+        self, url, action_result, headers=None, params=None, data=None, json=None, method="get"
+    ):
         resp_json = None
         if headers is None:
             headers = {}
-        headers["ExtraHop-Integration"] = "Splunk-SOAR-{}-Extrahop-{}".format(self.get_product_version(), self.get_app_json().get("app_version"))
+        headers["ExtraHop-Integration"] = "Splunk-SOAR-{}-Extrahop-{}".format(
+            self.get_product_version(), self.get_app_json().get("app_version")
+        )
 
         is_stream_download = False
         if EXTRAHOP_PACKET_SEARCH_ENDPOINT in url:
@@ -429,12 +492,19 @@ class ExtrahopConnector(BaseConnector):
 
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {error_message}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {error_message}"
+                ),
+                resp_json,
+            )
 
         self._response_headers = r.headers
         return self._process_response(r, action_result, is_stream_download)
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"):
+    def _make_rest_call(
+        self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"
+    ):
         url = f"{self._base_url}{endpoint}"
         resp_json = None
 
@@ -444,12 +514,16 @@ class ExtrahopConnector(BaseConnector):
 
         headers["Accept"] = "application/json"
         if self._instance_type == EXTRAHOP_INSTANCE_CLOUD:
-            ret_val, resp_json = self._manage_cloud_rest_calls(url, action_result, headers, params, data, json, method)
+            ret_val, resp_json = self._manage_cloud_rest_calls(
+                url, action_result, headers, params, data, json, method
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
         else:
             headers["Authorization"] = f"ExtraHop apikey={self._api_key}"
-            ret_val, resp_json = self._make_main_rest_call(url, action_result, headers, params, data, json, method)
+            ret_val, resp_json = self._make_main_rest_call(
+                url, action_result, headers, params, data, json, method
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
 
@@ -505,7 +579,9 @@ class ExtrahopConnector(BaseConnector):
             self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(EXTRAHOP_DEVICES_ENDPOINT))
 
             # make rest call to get list of devices
-            ret_val, get_devices_response = self._paginator(EXTRAHOP_DEVICES_ENDPOINT, action_result, data=data)
+            ret_val, get_devices_response = self._paginator(
+                EXTRAHOP_DEVICES_ENDPOINT, action_result, data=data
+            )
             if phantom.is_fail(ret_val):
                 # the call to the 3rd party device or service failed, action result should contain all the error details
                 # so just return from here
@@ -529,14 +605,17 @@ class ExtrahopConnector(BaseConnector):
         # Add an action result object to self (BaseConnector) to represent the action for this param
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        ret_val, minutes = self._validate_integer(action_result, param.get("minutes", 30), EXTRAHOP_MINUTES_KEY)
+        ret_val, minutes = self._validate_integer(
+            action_result, param.get("minutes", 30), EXTRAHOP_MINUTES_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         peer_role = param.get("peer_role", "any")
         if peer_role not in EXTRAHOP_PEER_ROLE_LIST:
             return action_result.set_status(
-                phantom.APP_ERROR, EXTRAHOP_INVALID_SELECTION.format("peer_role", ", ".join(EXTRAHOP_PEER_ROLE_LIST))
+                phantom.APP_ERROR,
+                EXTRAHOP_INVALID_SELECTION.format("peer_role", ", ".join(EXTRAHOP_PEER_ROLE_LIST)),
             )
         protocol = param.get("protocol", "any")
 
@@ -561,7 +640,9 @@ class ExtrahopConnector(BaseConnector):
         self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(EXTRAHOP_ACTIVITY_MAP_ENDPOINT))
 
         # make rest call to get live activity map conversation data
-        ret_val, get_activitymap_response = self._make_rest_call(EXTRAHOP_ACTIVITY_MAP_ENDPOINT, action_result, json=body, method="post")
+        ret_val, get_activitymap_response = self._make_rest_call(
+            EXTRAHOP_ACTIVITY_MAP_ENDPOINT, action_result, json=body, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -605,7 +686,9 @@ class ExtrahopConnector(BaseConnector):
         # Access action parameters passed in the 'param' dictionary
         # Required values can be accessed directly
 
-        ret_val, minutes = self._validate_integer(action_result, param.get("minutes", 30), EXTRAHOP_MINUTES_KEY)
+        ret_val, minutes = self._validate_integer(
+            action_result, param.get("minutes", 30), EXTRAHOP_MINUTES_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -620,20 +703,26 @@ class ExtrahopConnector(BaseConnector):
         body = {
             "edge_annotations": ["protocols"],
             "from": f"-{minutes}m",
-            "walks": [{"origins": [{"object_id": eh_api_id, "object_type": "device"}], "steps": [{}]}],
+            "walks": [
+                {"origins": [{"object_id": eh_api_id, "object_type": "device"}], "steps": [{}]}
+            ],
         }
 
         self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(EXTRAHOP_ACTIVITY_MAP_ENDPOINT))
 
         # make rest call to get live activity map protocol data
-        ret_val, get_activitymap_response = self._make_rest_call(EXTRAHOP_ACTIVITY_MAP_ENDPOINT, action_result, json=body, method="post")
+        ret_val, get_activitymap_response = self._make_rest_call(
+            EXTRAHOP_ACTIVITY_MAP_ENDPOINT, action_result, json=body, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
             # so just return from here
             return action_result.get_status()
 
-        unique_client_protocols, unique_server_protocols = self.post_process_protocols(get_activitymap_response, eh_api_id)
+        unique_client_protocols, unique_server_protocols = self.post_process_protocols(
+            get_activitymap_response, eh_api_id
+        )
 
         # Clean up sets for presentation
         # TODO remove OTHER? does it have value?
@@ -645,8 +734,12 @@ class ExtrahopConnector(BaseConnector):
         # Add the protocols into the data section
         action_result.add_data(
             {
-                "client_protocols": unique_client_protocols_str if unique_client_protocols_str else None,
-                "server_protocols": unique_server_protocols_str if unique_server_protocols_str else None,
+                "client_protocols": unique_client_protocols_str
+                if unique_client_protocols_str
+                else None,
+                "server_protocols": unique_server_protocols_str
+                if unique_server_protocols_str
+                else None,
             }
         )
 
@@ -672,7 +765,9 @@ class ExtrahopConnector(BaseConnector):
 
         while True:
             self.debug_print(f"Fetching {data['limit']} records from offset {data['offset']}")
-            ret_val, response = self._make_rest_call(endpoint, action_result, json=data, method="post")
+            ret_val, response = self._make_rest_call(
+                endpoint, action_result, json=data, method="post"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
 
@@ -681,7 +776,9 @@ class ExtrahopConnector(BaseConnector):
                 self.debug_print("Got all the available records, break the loop")
                 break
 
-            if ((action_id == "on_poll" and self._is_poll_now) or action_id != "on_poll") and len(records_list) >= limit:
+            if ((action_id == "on_poll" and self._is_poll_now) or action_id != "on_poll") and len(
+                records_list
+            ) >= limit:
                 self.debug_print("Got the required count, returning the result")
                 return phantom.APP_SUCCESS, records_list[:limit]
 
@@ -705,7 +802,11 @@ class ExtrahopConnector(BaseConnector):
         if isinstance(object, list):
             return [v for v in (self._sanitize_object(v) for v in object) if not empty(v)]
         if isinstance(object, dict):
-            return {k: v for k, v in ((k, self._sanitize_object(v)) for k, v in object.items()) if not empty(v)}
+            return {
+                k: v
+                for k, v in ((k, self._sanitize_object(v)) for k, v in object.items())
+                if not empty(v)
+            }
         return object
 
     def _handle_detect_devices(self, param):
@@ -724,24 +825,35 @@ class ExtrahopConnector(BaseConnector):
             try:
                 data = json.loads(json_object)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object"))
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                )
         else:
             field_type = param.get("field_type", "custom_filter")
             custom_filter = param.get("filter")
             if field_type not in EXTRAHOP_FIELD_TYPE_LIST:
                 return action_result.set_status(
-                    phantom.APP_ERROR, EXTRAHOP_INVALID_SELECTION.format("field_type", ", ".join(EXTRAHOP_FIELD_TYPE_LIST))
+                    phantom.APP_ERROR,
+                    EXTRAHOP_INVALID_SELECTION.format(
+                        "field_type", ", ".join(EXTRAHOP_FIELD_TYPE_LIST)
+                    ),
                 )
 
-            ret_val, minutes = self._validate_integer(action_result, param.get("minutes", 30), EXTRAHOP_MINUTES_KEY)
+            ret_val, minutes = self._validate_integer(
+                action_result, param.get("minutes", 30), EXTRAHOP_MINUTES_KEY
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
-            ret_val, offset = self._validate_integer(action_result, param.get("offset", 0), EXTRAHOP_OFFSET_KEY, allow_zero=True)
+            ret_val, offset = self._validate_integer(
+                action_result, param.get("offset", 0), EXTRAHOP_OFFSET_KEY, allow_zero=True
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
-            ret_val, limit = self._validate_integer(action_result, param.get("limit", 1000), EXTRAHOP_LIMIT_KEY)
+            ret_val, limit = self._validate_integer(
+                action_result, param.get("limit", 1000), EXTRAHOP_LIMIT_KEY
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -751,16 +863,25 @@ class ExtrahopConnector(BaseConnector):
                     try:
                         data["filter"] = json.loads(custom_filter)
                     except Exception:
-                        return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("filter"))
+                        return action_result.set_status(
+                            phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("filter")
+                        )
             else:
-                data = {"active_from": f"-{minutes}m", "filter": {"field": field_type, "operator": "exists"}}
+                data = {
+                    "active_from": f"-{minutes}m",
+                    "filter": {"field": field_type, "operator": "exists"},
+                }
 
         self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(EXTRAHOP_DEVICES_ENDPOINT))
         # make rest call to get devices
         if not is_json_object:
-            ret_val, get_devices_response = self._paginator(EXTRAHOP_DEVICES_ENDPOINT, action_result, data=data, offset=offset, limit=limit)
+            ret_val, get_devices_response = self._paginator(
+                EXTRAHOP_DEVICES_ENDPOINT, action_result, data=data, offset=offset, limit=limit
+            )
         else:
-            ret_val, get_devices_response = self._make_rest_call(EXTRAHOP_DEVICES_ENDPOINT, action_result, json=data, method="post")
+            ret_val, get_devices_response = self._make_rest_call(
+                EXTRAHOP_DEVICES_ENDPOINT, action_result, json=data, method="post"
+            )
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
             # so just return from here
@@ -791,14 +912,18 @@ class ExtrahopConnector(BaseConnector):
             try:
                 custom_device_body = json.loads(json_object)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object"))
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                )
         else:
             ip_address = param.get("ip")
             # Optional values should use the .get() function
             # Custom device definition
             name = param.get("name", f"Phantom-{ip_address}")
             author = param.get("author", "Phantom")
-            description = param.get("description", "Device created by Phantom integration for endpoint inspection")
+            description = param.get(
+                "description", "Device created by Phantom integration for endpoint inspection"
+            )
             cidr = param.get("cidr")
 
             # Create the new [device]
@@ -817,7 +942,9 @@ class ExtrahopConnector(BaseConnector):
         self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(EXTRAHOP_CUSTOM_DEVICES_ENDPOINT))
 
         # make rest call to create the custom device
-        ret_val, _ = self._make_rest_call(EXTRAHOP_CUSTOM_DEVICES_ENDPOINT, action_result, json=custom_device_body, method="post")
+        ret_val, _ = self._make_rest_call(
+            EXTRAHOP_CUSTOM_DEVICES_ENDPOINT, action_result, json=custom_device_body, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -876,7 +1003,9 @@ class ExtrahopConnector(BaseConnector):
             self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(EXTRAHOP_TAGS_ENDPOINT))
 
             # make rest call to create the tag
-            ret_val, _ = self._make_rest_call(EXTRAHOP_TAGS_ENDPOINT, action_result, json=tag_body, method="post")
+            ret_val, _ = self._make_rest_call(
+                EXTRAHOP_TAGS_ENDPOINT, action_result, json=tag_body, method="post"
+            )
 
             if phantom.is_fail(ret_val):
                 # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -898,7 +1027,9 @@ class ExtrahopConnector(BaseConnector):
         self.save_progress(EXTRAHOP_DEBUG_REST_ENDPOINT.format(tag_assign_uri))
 
         # make rest call to assign the tag to the device
-        ret_val, _ = self._make_rest_call(tag_assign_uri, action_result, json=assign_tag_body, method="post")
+        ret_val, _ = self._make_rest_call(
+            tag_assign_uri, action_result, json=assign_tag_body, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -931,7 +1062,9 @@ class ExtrahopConnector(BaseConnector):
             param["end_time"] = end_time
             param["json_object"] = json_object
         else:
-            ret_val, minutes = self._validate_integer(action_result, param.get("minutes", 30), "minutes")
+            ret_val, minutes = self._validate_integer(
+                action_result, param.get("minutes", 30), "minutes"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -951,7 +1084,10 @@ class ExtrahopConnector(BaseConnector):
 
     def _add_container_data(self, data, data_type, start_time=None):
         if data_type == "detections":
-            container = {"name": data.get("title", data.get("id")), "source_data_identifier": "detection id {}".format(data.get("id"))}
+            container = {
+                "name": data.get("title", data.get("id")),
+                "source_data_identifier": "detection id {}".format(data.get("id")),
+            }
         elif data_type == "metrics":
             container = {
                 "name": "{}_{}".format(data.get("oid"), start_time),
@@ -989,7 +1125,12 @@ class ExtrahopConnector(BaseConnector):
                 description = description.replace(markdown, new_markdown)
 
         ret_val, message, _ = phantom_rules.add_note(
-            container=container_id, artifact_id=artifact_id, title=title, content=description, note_type="general", note_format="markdown"
+            container=container_id,
+            artifact_id=artifact_id,
+            title=title,
+            content=description,
+            note_type="general",
+            note_format="markdown",
         )
 
         if phantom.is_fail(ret_val):
@@ -1008,7 +1149,9 @@ class ExtrahopConnector(BaseConnector):
             self.debug_print(f"Error occurred in _create_hash. {error_message}")
             return None
 
-        return hashlib.sha256(UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")).hexdigest()
+        return hashlib.sha256(
+            UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")
+        ).hexdigest()
 
     def _make_rest_call_to_soar(self, endpoint, method="get", soar_data=""):
         """Get the artifact data."""
@@ -1075,7 +1218,9 @@ class ExtrahopConnector(BaseConnector):
 
             if EXTRAHOP_DUPLICATE_CONTAINER_MESSAGE in message:
                 self.debug_print(EXTRAHOP_DUPLICATE_CONTAINER_MESSAGE)
-                artifact_info = self._make_rest_call_to_soar(EXTRAHOP_SOAR_ARTIFACT_ENDPOINT.format(container_id), soar_data=artifact_info)
+                artifact_info = self._make_rest_call_to_soar(
+                    EXTRAHOP_SOAR_ARTIFACT_ENDPOINT.format(container_id), soar_data=artifact_info
+                )
 
             old_sdi = ""
             old_description = ""
@@ -1118,7 +1263,9 @@ class ExtrahopConnector(BaseConnector):
             ]
 
             if not self._platform_url and self._instance_type == EXTRAHOP_INSTANCE_CLOUD:
-                self.debug_print("Please specify the platform URL in the asset configuration to add 'extrahop_link' in the detection artifact")
+                self.debug_print(
+                    "Please specify the platform URL in the asset configuration to add 'extrahop_link' in the detection artifact"
+                )
 
             status, message, artifact_id = self.save_artifacts(artifacts)
             if phantom.is_fail(status):
@@ -1159,7 +1306,8 @@ class ExtrahopConnector(BaseConnector):
             for status in detection_status:
                 if status.lower() not in EXTRAHOP_STATUS_LIST:
                     return action_result.set_status(
-                        phantom.APP_ERROR, EXTRAHOP_INVALID_STATUS.format("detection_status", EXTRAHOP_STATUS_LIST)
+                        phantom.APP_ERROR,
+                        EXTRAHOP_INVALID_STATUS.format("detection_status", EXTRAHOP_STATUS_LIST),
                     ), None
                 else:
                     final_status.add(status.lower())
@@ -1172,10 +1320,20 @@ class ExtrahopConnector(BaseConnector):
         """Modify the participants information."""
         for index, participant in enumerate(data["participants"]):
             all_keys = participant.keys()
-            if EXTRAHOP_DETECTION_OBJECT_VALUE not in all_keys and EXTRAHOP_DETECTION_OBJECT_ID in all_keys:
-                ret_val, response = self._make_rest_call(EXTRAHOP_DEVICE_WITH_ID_ENDPOINT.format(participant.get("object_id")), action_result)
+            if (
+                EXTRAHOP_DETECTION_OBJECT_VALUE not in all_keys
+                and EXTRAHOP_DETECTION_OBJECT_ID in all_keys
+            ):
+                ret_val, response = self._make_rest_call(
+                    EXTRAHOP_DEVICE_WITH_ID_ENDPOINT.format(participant.get("object_id")),
+                    action_result,
+                )
                 if phantom.is_fail(ret_val):
-                    self.debug_print("Not able to find the object value for the device with {} ID".format(participant.get("object_id")))
+                    self.debug_print(
+                        "Not able to find the object value for the device with {} ID".format(
+                            participant.get("object_id")
+                        )
+                    )
                     continue
                 if response.get("ipaddr4"):
                     data["participants"][index]["object_value"] = response.get("ipaddr4")
@@ -1209,9 +1367,13 @@ class ExtrahopConnector(BaseConnector):
                 if data.get("filter") and not data["filter"].get("categories"):
                     data["filter"]["categories"] = [EXTRAHOP_DEFAULT_DETECTION_CATEGORY]
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), detections
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                ), detections
         if not is_json_object:
-            status, processed_params = self._validate_process_detections_parameters(param, action_result)
+            status, processed_params = self._validate_process_detections_parameters(
+                param, action_result
+            )
             if phantom.is_fail(status):
                 return action_result.get_status(), detections
 
@@ -1232,7 +1394,9 @@ class ExtrahopConnector(BaseConnector):
             if detection_category:
                 data["filter"]["categories"] = detection_category
         self.debug_print(f"Json_data: {data}")
-        status, detections = self._paginator(EXTRAHOP_DETECTIONS_ENDPOINT, action_result, data=data, limit=limit)
+        status, detections = self._paginator(
+            EXTRAHOP_DETECTIONS_ENDPOINT, action_result, data=data, limit=limit
+        )
         if phantom.is_fail(status):
             return action_result.get_status(), detections
 
@@ -1256,7 +1420,10 @@ class ExtrahopConnector(BaseConnector):
         if self._is_poll_now:
             params["mod_time"] = now - (EXTRAHOP_DETECTION_DEFAULT_INTERVAL * 1000)
         else:
-            params["mod_time"] = self._state.get(EXTRAHOP_DETECTION_LAST_INGESTED_TIME, now - (EXTRAHOP_DETECTION_DEFAULT_INTERVAL * 1000))
+            params["mod_time"] = self._state.get(
+                EXTRAHOP_DETECTION_LAST_INGESTED_TIME,
+                now - (EXTRAHOP_DETECTION_DEFAULT_INTERVAL * 1000),
+            )
 
         if isinstance(params["mod_time"], int):
             for key in EXTRAHOP_INGESTION_DETECTION_KEYS:
@@ -1270,7 +1437,10 @@ class ExtrahopConnector(BaseConnector):
                 return action_result.get_status()
         else:
             self._state[EXTRAHOP_DETECTION_LAST_INGESTED_TIME] = now
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_CORRUPTED_KEY_MESSAGE.format(EXTRAHOP_DETECTION_LAST_INGESTED_TIME))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                EXTRAHOP_CORRUPTED_KEY_MESSAGE.format(EXTRAHOP_DETECTION_LAST_INGESTED_TIME),
+            )
 
         if not self._is_poll_now:
             self._state[EXTRAHOP_DETECTION_LAST_INGESTED_TIME] = now
@@ -1480,7 +1650,9 @@ class ExtrahopConnector(BaseConnector):
         metric_name_ordered = dict()
         for name in metric_name:
             json_data["metric_specs"] = [{"name": name}]
-            ret_val, metrics_response = self._make_rest_call(EXTRAHOP_METRICS_TOTAL_ENDPOINT, action_result, json=json_data, method="post")
+            ret_val, metrics_response = self._make_rest_call(
+                EXTRAHOP_METRICS_TOTAL_ENDPOINT, action_result, json=json_data, method="post"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), metric_name_ordered
 
@@ -1488,7 +1660,9 @@ class ExtrahopConnector(BaseConnector):
             num_results = metrics_response.get("num_results", 0)
 
             for _ in range(num_results):
-                ret_val, metrics_response = self._make_rest_call(EXTRAHOP_METRICS_XID_ENDPOINT.format(xid), action_result)
+                ret_val, metrics_response = self._make_rest_call(
+                    EXTRAHOP_METRICS_XID_ENDPOINT.format(xid), action_result
+                )
                 if phantom.is_fail(ret_val):
                     self.debug_print(EXTRAHOP_DEFAULT_ERROR.format(action_result.get_message()))
                     continue
@@ -1539,7 +1713,13 @@ class ExtrahopConnector(BaseConnector):
     def cycle_to_msecs(self, cycle):
         """Cycle name to milliseconds."""
         default_cycle = "30sec"
-        cyclesizes = {"1sec": 1000, "30sec": 30000, "5min": 300000, "1hr": 3600000, "24hr": 86400000}
+        cyclesizes = {
+            "1sec": 1000,
+            "30sec": 30000,
+            "5min": 300000,
+            "1hr": 3600000,
+            "24hr": 86400000,
+        }
         default_cyclesize = cyclesizes[default_cycle]
         return cyclesizes.get(cycle, default_cyclesize)
 
@@ -1570,14 +1750,22 @@ class ExtrahopConnector(BaseConnector):
         for index in range(len(data["metric_specs"])):
             name = data["metric_specs"][index]["name"]
             calc_type = data["metric_specs"][index].get("calc_type")
-            if name in metric_name_type.keys() and metric_name_type[name] not in ("dset", "ddset") and calc_type:
+            if (
+                name in metric_name_type.keys()
+                and metric_name_type[name] not in ("dset", "ddset")
+                and calc_type
+            ):
                 data["metric_specs"][index].pop("calc_type")
                 self.calc_type.pop(name)
                 if data["metric_specs"][index].get("percentiles"):
                     data["metric_specs"][index].pop("percentiles")
                     self.percentiles.pop(name)
 
-            if name in metric_name_type.keys() and metric_name_type[name] in ("dset", "ddset") and calc_type is None:
+            if (
+                name in metric_name_type.keys()
+                and metric_name_type[name] in ("dset", "ddset")
+                and calc_type is None
+            ):
                 data["metric_specs"][index]["calc_type"] = "percentiles"
                 data["metric_specs"][index]["percentiles"] = [5, 25, 50, 75, 95]
                 self.calc_type[name] = "percentiles"
@@ -1590,13 +1778,19 @@ class ExtrahopConnector(BaseConnector):
         try:
             json_object = json.loads(json_object)
             if not isinstance(json_object, dict):
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                ), None
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), None
+            return action_result.set_status(
+                phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+            ), None
 
         for key in EXTRAHOP_INGESTION_METRICS_API_KEYS:
             if json_object.get(key) is None:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_API_PARAM), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_API_PARAM
+                ), None
         return phantom.APP_SUCCESS, json_object
 
     def postprocess_tset(self, final_response, metric, value):
@@ -1609,7 +1803,9 @@ class ExtrahopConnector(BaseConnector):
             for v in val["value"]:
                 sub_metric_type = self.infer_metric_type(v, metric)
                 processor = self.metric_processor_factory(sub_metric_type)
-                list_final_response.append(self.update_final_response(final_response, processor(metric, v, tset_key)))
+                list_final_response.append(
+                    self.update_final_response(final_response, processor(metric, v, tset_key))
+                )
 
         return list_final_response
 
@@ -1634,7 +1830,9 @@ class ExtrahopConnector(BaseConnector):
                 final_response = self.update_final_response(final_response, [(metric, value)])
             elif metric_type in ("dset", "sset"):
                 processor = self.metric_processor_factory(metric_type)
-                final_response = self.update_final_response(final_response, processor(metric, value))
+                final_response = self.update_final_response(
+                    final_response, processor(metric, value)
+                )
             elif metric_type in (
                 "dcount",
                 "ddset",
@@ -1647,7 +1845,9 @@ class ExtrahopConnector(BaseConnector):
                 for val in value:
                     if len(val) > 0:
                         processor = self.metric_processor_factory(metric_type)
-                        list_final_response.append(self.update_final_response(initial_response, processor(metric, val)))
+                        list_final_response.append(
+                            self.update_final_response(initial_response, processor(metric, val))
+                        )
 
         return copy.deepcopy(final_response), list_final_response
 
@@ -1678,7 +1878,14 @@ class ExtrahopConnector(BaseConnector):
             cef = data
             artifact_name = "{}_{} Artifact".format(data.get("oid"), data.get("time"))
 
-            artifacts.append({"label": param.get("label"), "name": artifact_name, "cef": cef, "container_id": container_id})
+            artifacts.append(
+                {
+                    "label": param.get("label"),
+                    "name": artifact_name,
+                    "cef": cef,
+                    "container_id": container_id,
+                }
+            )
 
         status, message, _ = self.save_artifacts(artifacts)
         if phantom.is_fail(status):
@@ -1715,13 +1922,17 @@ class ExtrahopConnector(BaseConnector):
         processed_params["metric_cycle_length"] = param.get("metric_cycle_length", "30sec")
         if processed_params["metric_cycle_length"] not in EXTRHOP_CYCLE_SELECTION:
             return action_result.set_status(
-                phantom.APP_ERROR, EXTRAHOP_INVALID_SELECTION.format(processed_params["metric_cycle_length"], EXTRHOP_CYCLE_SELECTION)
+                phantom.APP_ERROR,
+                EXTRAHOP_INVALID_SELECTION.format(
+                    processed_params["metric_cycle_length"], EXTRHOP_CYCLE_SELECTION
+                ),
             ), processed_params
 
         object_type = param.get("object_type", "Application")
         if object_type not in EXTRHOP_METRIC_OBJECT_TYPE:
             return action_result.set_status(
-                phantom.APP_ERROR, EXTRAHOP_INVALID_SELECTION.format(object_type, EXTRHOP_METRIC_OBJECT_TYPE)
+                phantom.APP_ERROR,
+                EXTRAHOP_INVALID_SELECTION.format(object_type, EXTRHOP_METRIC_OBJECT_TYPE),
             ), processed_params
         processed_params["object_type"] = EXTRAHOP_OBJECT_TYPE.get(object_type)
 
@@ -1729,11 +1940,15 @@ class ExtrahopConnector(BaseConnector):
         if object_id:
             object_id = self.csv_to_list(object_id)
             for index, oid in enumerate(object_id):
-                ret_val, object_id[index] = self._validate_integer(action_result, oid, "object_id", True)
+                ret_val, object_id[index] = self._validate_integer(
+                    action_result, oid, "object_id", True
+                )
                 if phantom.is_fail(ret_val):
                     return action_result.get_status(), processed_params
         else:
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_PARAM), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_PARAM
+            ), processed_params
         processed_params["object_id"] = object_id
 
         if (
@@ -1742,13 +1957,17 @@ class ExtrahopConnector(BaseConnector):
             and "Device Group" not in object_type
             and param.get("container_count") < len(processed_params["object_id"])
         ):
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_CONTAINER_LIMIT_ERROR), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, EXTRAHOP_CONTAINER_LIMIT_ERROR
+            ), processed_params
 
         metric_category = param.get("metric_category")
         if metric_category:
             processed_params["metric_category"] = metric_category
         else:
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_PARAM), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_PARAM
+            ), processed_params
 
         metric_name = param.get("metric_name")
 
@@ -1759,7 +1978,9 @@ class ExtrahopConnector(BaseConnector):
             for name in metric_name:
                 metric_specs.append({"name": name})
         else:
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_PARAM), processed_params
+            return action_result.set_status(
+                phantom.APP_ERROR, EXTRAHOP_METRIC_REQUIRED_PARAM
+            ), processed_params
         processed_params["metric_specs"] = metric_specs
 
         return phantom.APP_SUCCESS, processed_params
@@ -1780,7 +2001,9 @@ class ExtrahopConnector(BaseConnector):
 
         json_object = param.get("json_object")
         if not json_object:
-            status, processed_params = self._validate_process_metrics_parameters(param, action_result)
+            status, processed_params = self._validate_process_metrics_parameters(
+                param, action_result
+            )
             if phantom.is_fail(status):
                 return action_result.get_status(), metrics
 
@@ -1795,8 +2018,15 @@ class ExtrahopConnector(BaseConnector):
             metric_name = self.get_metric_name(json_object)
             object_id = json_object.get("object_ids")
             object_type = json_object.get("object_type")
-            if self._is_on_poll and self._is_poll_now and "device_group" not in object_type and param.get("container_count") < len(object_id):
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_CONTAINER_LIMIT_ERROR), metrics
+            if (
+                self._is_on_poll
+                and self._is_poll_now
+                and "device_group" not in object_type
+                and param.get("container_count") < len(object_id)
+            ):
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_CONTAINER_LIMIT_ERROR
+                ), metrics
             for index, name in enumerate(metric_name):
                 self.calc_type[name] = json_object["metric_specs"][index].get("calc_type")
                 self.percentiles[name] = json_object["metric_specs"][index].get("percentiles")
@@ -1840,7 +2070,9 @@ class ExtrahopConnector(BaseConnector):
             if endpoint_object_type == "Device Group Summary":
                 endpoint = EXTRAHOP_METRICS_TOTAL_ENDPOINT
 
-        status, metrics_response = self._make_rest_call(endpoint, action_result, json=data, method="post")
+        status, metrics_response = self._make_rest_call(
+            endpoint, action_result, json=data, method="post"
+        )
         if phantom.is_fail(status):
             return action_result.get_status(), metrics_response
 
@@ -1861,7 +2093,9 @@ class ExtrahopConnector(BaseConnector):
         all_postprocessed_items = []
         for _ in range(num_results):
             if xid:
-                ret_val, metrics_data = self._make_rest_call(EXTRAHOP_METRICS_XID_ENDPOINT.format(xid), action_result)
+                ret_val, metrics_data = self._make_rest_call(
+                    EXTRAHOP_METRICS_XID_ENDPOINT.format(xid), action_result
+                )
 
                 if phantom.is_fail(ret_val):
                     self.debug_print(EXTRAHOP_DEFAULT_ERROR.format(action_result.get_message()))
@@ -1873,18 +2107,28 @@ class ExtrahopConnector(BaseConnector):
                 # Device group summary metrics produce oid=-1 in API response
                 item_oid = item["oid"] if item["oid"] != -1 else str(object_id)
                 container_limit.add(item_oid)
-                if self._is_on_poll and self._is_poll_now and len(container_limit) > param.get("container_count"):
+                if (
+                    self._is_on_poll
+                    and self._is_poll_now
+                    and len(container_limit) > param.get("container_count")
+                ):
                     container_limit.remove(item_oid)
                     continue
                 timestamp = item["time"]
                 final_response = self.initial_response(item_oid, timestamp, data)
-                updated_final_response, list_final_response = self.postprocess_response(final_response, item, metric_name, metric_name_type)
+                updated_final_response, list_final_response = self.postprocess_response(
+                    final_response, item, metric_name, metric_name_type
+                )
 
                 if self._is_on_poll:
                     if list_final_response:
-                        self._ingest_metrics(action_result, list_final_response, param, "metrics", start_time)
+                        self._ingest_metrics(
+                            action_result, list_final_response, param, "metrics", start_time
+                        )
                     if updated_final_response != final_response:
-                        self._ingest_metrics(action_result, [updated_final_response], param, "metrics", start_time)
+                        self._ingest_metrics(
+                            action_result, [updated_final_response], param, "metrics", start_time
+                        )
                 else:
                     if list_final_response:
                         all_postprocessed_items.extend(list_final_response)
@@ -1904,7 +2148,10 @@ class ExtrahopConnector(BaseConnector):
         if self._is_poll_now:
             params["start_time"] = now - (EXTRAHOP_METRICS_DEFAULT_INTERVAL * 1000)
         else:
-            params["start_time"] = self._state.get(EXTRAHOP_METRICS_LAST_INGESTED_TIME, now - (EXTRAHOP_METRICS_DEFAULT_INTERVAL * 1000))
+            params["start_time"] = self._state.get(
+                EXTRAHOP_METRICS_LAST_INGESTED_TIME,
+                now - (EXTRAHOP_METRICS_DEFAULT_INTERVAL * 1000),
+            )
 
         if isinstance(params["start_time"], int):
             for key in EXTRAHOP_INGESTION_METRICS_KEYS:
@@ -1926,17 +2173,25 @@ class ExtrahopConnector(BaseConnector):
                 params["start_time"] = self.get_cycle_boundary(params["start_time"], metrics_cycle)
                 params["end_time"] = self.get_cycle_boundary(now, metrics_cycle)
                 if params["start_time"] == params["end_time"]:
-                    return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_METRIC_NOT_NEEDED_MESSAGE.format(self.get_asset_id()))
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        EXTRAHOP_METRIC_NOT_NEEDED_MESSAGE.format(self.get_asset_id()),
+                    )
 
             status, _ = self._process_metrics(params, action_result)
             if phantom.is_fail(status):
                 return action_result.get_status()
         else:
             self._state[EXTRAHOP_METRICS_LAST_INGESTED_TIME] = now
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_CORRUPTED_KEY_MESSAGE.format(EXTRAHOP_METRICS_LAST_INGESTED_TIME))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                EXTRAHOP_CORRUPTED_KEY_MESSAGE.format(EXTRAHOP_METRICS_LAST_INGESTED_TIME),
+            )
 
         if not self._is_poll_now:
-            self._state[EXTRAHOP_METRICS_LAST_INGESTED_TIME] = self.last_time if self.last_time else params["end_time"]
+            self._state[EXTRAHOP_METRICS_LAST_INGESTED_TIME] = (
+                self.last_time if self.last_time else params["end_time"]
+            )
 
         return phantom.APP_SUCCESS
 
@@ -1945,9 +2200,13 @@ class ExtrahopConnector(BaseConnector):
             json_object = json.loads(json_object)
 
             if not isinstance(json_object, dict):
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                ), None
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), None
+            return action_result.set_status(
+                phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+            ), None
 
         return phantom.APP_SUCCESS, json_object
 
@@ -1966,7 +2225,9 @@ class ExtrahopConnector(BaseConnector):
             param["start_time"] = start_time
             param["end_time"] = end_time
         else:
-            ret_val, minutes = self._validate_integer(action_result, param.get("minutes", 30), "minutes")
+            ret_val, minutes = self._validate_integer(
+                action_result, param.get("minutes", 30), "minutes"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -2003,12 +2264,21 @@ class ExtrahopConnector(BaseConnector):
         if EXTRAHOP_DUPLICATE_CONTAINER_MESSAGE in message:
             self.debug_print(EXTRAHOP_DUPLICATE_CONTAINER_MESSAGE)
 
-        ret_val, message, vault_id = phantom_rules.vault_add(container=container_id, file_location=file_path, file_name=filename)
+        ret_val, message, vault_id = phantom_rules.vault_add(
+            container=container_id, file_location=file_path, file_name=filename
+        )
         if phantom.is_fail(ret_val):
             return action_result.set_status(phantom.APP_ERROR, message)
 
         cef = {"vault_id": vault_id}
-        artifacts = [{"label": param.get("label"), "name": container_name, "cef": cef, "container_id": container_id}]
+        artifacts = [
+            {
+                "label": param.get("label"),
+                "name": container_name,
+                "cef": cef,
+                "container_id": container_id,
+            }
+        ]
 
         ret_val, message, _ = self.save_artifacts(artifacts)
         if phantom.is_fail(ret_val):
@@ -2029,23 +2299,31 @@ class ExtrahopConnector(BaseConnector):
         if ip1:
             ret_val = self._validate_ip(ip1)
             if not ret_val:
-                return action_result.set_status(phantom.APP_ERROR, "Parameter 'ip1' is not a valid ip address"), processed_params
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Parameter 'ip1' is not a valid ip address"
+                ), processed_params
             processed_params["ip1"] = ip1.strip()
 
         ip2 = param.get("ip2")
         if ip2:
             ret_val = self._validate_ip(ip2)
             if not ret_val:
-                return action_result.set_status(phantom.APP_ERROR, "Parameter 'ip2' is not a valid ip address"), processed_params
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Parameter 'ip2' is not a valid ip address"
+                ), processed_params
             processed_params["ip2"] = ip2.strip()
 
         port1 = param.get("port1")
-        ret_val, processed_params["port1"] = self._validate_integer(action_result, port1, "port1", True)
+        ret_val, processed_params["port1"] = self._validate_integer(
+            action_result, port1, "port1", True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), processed_params
 
         port2 = param.get("port2")
-        ret_val, processed_params["port2"] = self._validate_integer(action_result, port2, "port2", True)
+        ret_val, processed_params["port2"] = self._validate_integer(
+            action_result, port2, "port2", True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), processed_params
 
@@ -2064,9 +2342,13 @@ class ExtrahopConnector(BaseConnector):
             try:
                 data = json.loads(json_object)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), packets
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                ), packets
         if not is_json_object:
-            ret_val, processed_params = self._validate_process_packets_parameters(params, action_result)
+            ret_val, processed_params = self._validate_process_packets_parameters(
+                params, action_result
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), packets
 
@@ -2088,7 +2370,9 @@ class ExtrahopConnector(BaseConnector):
         if data["until"] is None:
             data.pop("until")
 
-        ret_val, packets = self._make_rest_call(EXTRAHOP_PACKET_SEARCH_ENDPOINT, action_result, json=data, method="post")
+        ret_val, packets = self._make_rest_call(
+            EXTRAHOP_PACKET_SEARCH_ENDPOINT, action_result, json=data, method="post"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), packets
 
@@ -2105,14 +2389,17 @@ class ExtrahopConnector(BaseConnector):
         else:
             try:
                 ret_val, message, vault_id = phantom_rules.vault_add(
-                    container=self.get_container_id(), file_location=params["file_path"], file_name=params["file_name"]
+                    container=self.get_container_id(),
+                    file_location=params["file_path"],
+                    file_name=params["file_name"],
                 )
                 if phantom.is_fail(ret_val):
                     return action_result.set_status(phantom.APP_ERROR, message), None
             except Exception as e:
                 return RetVal(
                     action_result.set_status(
-                        phantom.APP_ERROR, f"Unable to store file in Phantom Vault. Error: {self._get_error_message_from_exception(e)}"
+                        phantom.APP_ERROR,
+                        f"Unable to store file in Phantom Vault. Error: {self._get_error_message_from_exception(e)}",
                     ),
                     None,
                 )
@@ -2125,7 +2412,10 @@ class ExtrahopConnector(BaseConnector):
         if self._is_poll_now:
             params["start_time"] = now - (EXTRAHOP_PACKETS_DEFAULT_INTERVAL * 1000)
         else:
-            params["start_time"] = self._state.get(EXTRAHOP_PACKETS_LAST_INGESTED_TIME, now - (EXTRAHOP_PACKETS_DEFAULT_INTERVAL * 1000))
+            params["start_time"] = self._state.get(
+                EXTRAHOP_PACKETS_LAST_INGESTED_TIME,
+                now - (EXTRAHOP_PACKETS_DEFAULT_INTERVAL * 1000),
+            )
         params["end_time"] = now
         if isinstance(params["start_time"], int):
             for key in EXTRAHOP_INGESTION_PACKETS_KEYS:
@@ -2139,7 +2429,10 @@ class ExtrahopConnector(BaseConnector):
                 return action_result.get_status()
         else:
             self._state[EXTRAHOP_PACKETS_LAST_INGESTED_TIME] = now
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_CORRUPTED_KEY_MESSAGE.format(EXTRAHOP_PACKETS_LAST_INGESTED_TIME))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                EXTRAHOP_CORRUPTED_KEY_MESSAGE.format(EXTRAHOP_PACKETS_LAST_INGESTED_TIME),
+            )
 
         if not self._is_poll_now:
             self._state[EXTRAHOP_PACKETS_LAST_INGESTED_TIME] = now
@@ -2159,7 +2452,10 @@ class ExtrahopConnector(BaseConnector):
         ingestion_type = config.get("ingestion_type")
 
         if ingestion_type not in EXTRAHOP_INGESTION_TYPE_LIST:
-            return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_SELECTION.format("ingestion_type", EXTRAHOP_INGESTION_TYPE_LIST))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                EXTRAHOP_INVALID_SELECTION.format("ingestion_type", EXTRAHOP_INGESTION_TYPE_LIST),
+            )
 
         self._is_poll_now = self.is_poll_now()
         self._is_on_poll = True
@@ -2174,9 +2470,13 @@ class ExtrahopConnector(BaseConnector):
             try:
                 json_object = json.loads(json_object)
                 if not isinstance(json_object, dict):
-                    return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                    ), None
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, EXTRAHOP_INVALID_FILTER_MESSAGE.format("json_object")
+                ), None
 
         if ingestion_type == "Detections":
             status = self._poll_for_detections(action_result, params, config)
@@ -2277,7 +2577,9 @@ class ExtrahopConnector(BaseConnector):
 
         self._client_id = config.get("client_id")
         self._client_secret = config.get("client_secret")
-        if self._instance_type == EXTRAHOP_INSTANCE_CLOUD and (not self._client_id or not self._client_secret):
+        if self._instance_type == EXTRAHOP_INSTANCE_CLOUD and (
+            not self._client_id or not self._client_secret
+        ):
             return self.set_status(phantom.APP_ERROR, "Client ID and Client secret are Required")
 
         if self._instance_type == EXTRAHOP_INSTANCE_CLOUD:
@@ -2290,8 +2592,14 @@ class ExtrahopConnector(BaseConnector):
 
     def finalize(self):
         """Perform some final operations or clean up operations."""
-        if self._instance_type == EXTRAHOP_INSTANCE_CLOUD and self._state.get(EXTRAHOP_OAUTH_TOKEN_STRING) and self._access_token:
-            self._state[EXTRAHOP_OAUTH_TOKEN_STRING][EXTRAHOP_OAUTH_ACCESS_TOKEN_STRING] = self.encrypt_state()
+        if (
+            self._instance_type == EXTRAHOP_INSTANCE_CLOUD
+            and self._state.get(EXTRAHOP_OAUTH_TOKEN_STRING)
+            and self._access_token
+        ):
+            self._state[EXTRAHOP_OAUTH_TOKEN_STRING][EXTRAHOP_OAUTH_ACCESS_TOKEN_STRING] = (
+                self.encrypt_state()
+            )
             self._state[EXTRAHOP_OAUTH_ACCESS_TOKEN_IS_ENCRYPTED] = True
         # Save the state, this data is saved across actions and app upgrades
         self.save_state(self._state)
@@ -2299,14 +2607,21 @@ class ExtrahopConnector(BaseConnector):
 
     def decrypt_state(self):
         """Decrypt the token."""
-        state_access_token = self._state.get(EXTRAHOP_OAUTH_TOKEN_STRING, {}).get(EXTRAHOP_OAUTH_ACCESS_TOKEN_STRING)
+        state_access_token = self._state.get(EXTRAHOP_OAUTH_TOKEN_STRING, {}).get(
+            EXTRAHOP_OAUTH_ACCESS_TOKEN_STRING
+        )
         if state_access_token and self._state.get(EXTRAHOP_OAUTH_ACCESS_TOKEN_IS_ENCRYPTED, False):
             try:
                 return encryption_helper.decrypt(
-                    self._state.get(EXTRAHOP_OAUTH_TOKEN_STRING).get(EXTRAHOP_OAUTH_ACCESS_TOKEN_STRING), self._asset_id
+                    self._state.get(EXTRAHOP_OAUTH_TOKEN_STRING).get(
+                        EXTRAHOP_OAUTH_ACCESS_TOKEN_STRING
+                    ),
+                    self._asset_id,
                 )
             except Exception as ex:
-                self.debug_print(f"{EXTRAHOP_DECRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}")
+                self.debug_print(
+                    f"{EXTRAHOP_DECRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}"
+                )
         return None
 
     def encrypt_state(self):
@@ -2314,7 +2629,9 @@ class ExtrahopConnector(BaseConnector):
         try:
             return encryption_helper.encrypt(self._access_token, self._asset_id)
         except Exception as ex:
-            self.debug_print(f"{EXTRAHOP_ENCRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}")
+            self.debug_print(
+                f"{EXTRAHOP_ENCRYPTION_ERROR}: {self._get_error_message_from_exception(ex)}"
+            )
         return None
 
 
@@ -2331,7 +2648,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -2363,7 +2682,13 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=EXTRAHOP_DEFAULT_TIMEOUT)
+            r2 = requests.post(
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=EXTRAHOP_DEFAULT_TIMEOUT,
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platform. Error: " + str(e))

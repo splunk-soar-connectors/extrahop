@@ -28,20 +28,28 @@ EXTRAHOP_DETECTION_OBJECT_ID = "object_id"
 EXTRAHOP_DEFAULT_DETECTION_CATEGORY = "sec.attack"
 
 # Error and status messages
-EXTRAHOP_ERROR_MESSAGE_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters"
-EXTRAHOP_DEBUG_REST_ENDPOINT = "Making REST call to {}"
-EXTRAHOP_STATE_FILE_CORRUPT_ERROR = (
-    "Error occurred while loading the state file due to its unexpected format. Resetting the state file with the default format."
+EXTRAHOP_ERROR_MESSAGE_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters"
 )
-EXTRAHOP_CONTAINER_LIMIT_ERROR = "Container count should be greater than or equal to the number of object_ids"
+EXTRAHOP_DEBUG_REST_ENDPOINT = "Making REST call to {}"
+EXTRAHOP_STATE_FILE_CORRUPT_ERROR = "Error occurred while loading the state file due to its unexpected format. Resetting the state file with the default format."
+EXTRAHOP_CONTAINER_LIMIT_ERROR = (
+    "Container count should be greater than or equal to the number of object_ids"
+)
 EXTRAHOP_METRIC_REQUIRED_PARAM = "Required parameters: metric_cycle_length, object_type, object_id, metric_category and metric_name"
-EXTRAHOP_METRIC_REQUIRED_API_PARAM = "API required parameters: cycle, object_type, object_ids, metric_category and metric_specs"
-EXTRAHOP_METRIC_NOT_NEEDED_MESSAGE = "For asset_id: {}, Interval should be in multiples of cycle length"
+EXTRAHOP_METRIC_REQUIRED_API_PARAM = (
+    "API required parameters: cycle, object_type, object_ids, metric_category and metric_specs"
+)
+EXTRAHOP_METRIC_NOT_NEEDED_MESSAGE = (
+    "For asset_id: {}, Interval should be in multiples of cycle length"
+)
 EXTRAHOP_DEFAULT_ERROR = "Error : {}"
 EXTRAHOP_CORRUPTED_KEY_MESSAGE = "Corrupted key {}"
 EXTRHOP_CONTAINER_ERROR_MESSAGE = "Error occurred while saving the container: ID {}: {}"
 EXTRHOP_ARTIFACT_ERROR_MESSAGE = "Error occurred while saving the artifact(s): {}"
-EXTRAHOP_ARTIFACT_SAME_SDI = "Artifact already exist with SDI ({}). Hence skipping the ingestion for container with id {}"
+EXTRAHOP_ARTIFACT_SAME_SDI = (
+    "Artifact already exist with SDI ({}). Hence skipping the ingestion for container with id {}"
+)
 
 # Endpoints
 EXTRAHOP_TOKEN_ENDPOINT = "/oauth2/token"
@@ -88,18 +96,48 @@ EXTRAHOP_PEER_ROLE_LIST = ["client", "server", "any"]
 EXTRAHOP_FIELD_TYPE_LIST = ["custom_filter", "ipaddr", "macaddr", "vendor", "tag"]
 EXTRAHOP_INGESTION_TYPE_LIST = ["Detections", "Metrics", "PCAP"]
 EXTRAHOP_INGESTION_DETECTION_KEYS = ["json_object", "detection_category", "detection_status"]
-EXTRAHOP_INGESTION_METRICS_KEYS = ["json_object", "metric_cycle_length", "object_type", "object_id", "metric_category", "metric_name"]
-EXTRAHOP_INGESTION_METRICS_API_KEYS = ["cycle", "metric_category", "metric_specs", "object_ids", "object_type"]
+EXTRAHOP_INGESTION_METRICS_KEYS = [
+    "json_object",
+    "metric_cycle_length",
+    "object_type",
+    "object_id",
+    "metric_category",
+    "metric_name",
+]
+EXTRAHOP_INGESTION_METRICS_API_KEYS = [
+    "cycle",
+    "metric_category",
+    "metric_specs",
+    "object_ids",
+    "object_type",
+]
 EXTRHOP_CYCLE_SELECTION = ["auto", "30sec", "5min", "1hr"]
-EXTRHOP_METRIC_OBJECT_TYPE = ["Device", "Device Group", "Device Group Summary", "Application", "Network"]
-EXTRAHOP_INGESTION_PACKETS_KEYS = ["json_object", "bpf", "limit_bytes", "limit_search_duration", "ip1", "ip2", "port1", "port2"]
+EXTRHOP_METRIC_OBJECT_TYPE = [
+    "Device",
+    "Device Group",
+    "Device Group Summary",
+    "Application",
+    "Network",
+]
+EXTRAHOP_INGESTION_PACKETS_KEYS = [
+    "json_object",
+    "bpf",
+    "limit_bytes",
+    "limit_search_duration",
+    "ip1",
+    "ip2",
+    "port1",
+    "port2",
+]
 EXTRAHOP_STATUS_LIST = [".none", "in_progress", "new", "closed", "acknowledged"]
 EXTRAHOP_INVALID_SELECTION = "Invalid '{0}' selected. Must be one of: {1}."
 EXTRAHOP_INVALID_STATUS = "Invalid '{0}'. Must be one of: {1}."
 
 # Constants relating to 'validate_integer'
 EXTRAHOP_VALID_INT_MESSAGE = "Please provide a valid integer value in the '{param}'"
-EXTRAHOP_NON_NEG_NON_ZERO_INT_MESSAGE = "Please provide a valid non-zero positive integer value in '{param}'"
+EXTRAHOP_NON_NEG_NON_ZERO_INT_MESSAGE = (
+    "Please provide a valid non-zero positive integer value in '{param}'"
+)
 EXTRAHOP_NON_NEG_INT_MESSAGE = "Please provide a valid non-negative integer value in the '{param}'"
 EXTRAHOP_PARAM_VALIDATION_MESSAGE = "Validating the parameters"
 
@@ -118,4 +156,12 @@ EXTRAHOP_OBJECT_TYPE = {
     "Network": "network",
 }
 
-EXTRAHOP_VTYPE = {"count": "dcount", "dmax": "dcount", "dset": "ddset", "max": "dmax", "tset": "tset", "time": "time", "snap": "dsnap"}
+EXTRAHOP_VTYPE = {
+    "count": "dcount",
+    "dmax": "dcount",
+    "dset": "ddset",
+    "max": "dmax",
+    "tset": "tset",
+    "time": "time",
+    "snap": "dsnap",
+}
