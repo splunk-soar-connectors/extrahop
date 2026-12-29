@@ -1751,7 +1751,7 @@ class ExtrahopConnector(BaseConnector):
             name = data["metric_specs"][index]["name"]
             calc_type = data["metric_specs"][index].get("calc_type")
             if (
-                name in metric_name_type.keys()
+                name in metric_name_type
                 and metric_name_type[name] not in ("dset", "ddset")
                 and calc_type
             ):
@@ -1762,7 +1762,7 @@ class ExtrahopConnector(BaseConnector):
                     self.percentiles.pop(name)
 
             if (
-                name in metric_name_type.keys()
+                name in metric_name_type
                 and metric_name_type[name] in ("dset", "ddset")
                 and calc_type is None
             ):
