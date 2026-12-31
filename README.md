@@ -1,7 +1,7 @@
 # ExtraHop Reveal(x)
 
 Publisher: ExtraHop <br>
-Connector Version: 3.2.1 <br>
+Connector Version: 3.2.2 <br>
 Product Vendor: ExtraHop Networks <br>
 Product Name: ExtraHop Reveal(x) <br>
 Minimum Product Version: 7.0.0
