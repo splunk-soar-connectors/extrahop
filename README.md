@@ -4,7 +4,7 @@ Publisher: ExtraHop <br>
 Connector Version: 3.2.1 <br>
 Product Vendor: ExtraHop Networks <br>
 Product Name: ExtraHop Reveal(x) <br>
-Minimum Product Version: 6.0.0
+Minimum Product Version: 7.0.0
 
 This app integrates with your ExtraHop system to gain insight into devices, traffic, and detections in your environment
 
