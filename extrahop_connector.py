@@ -1,4 +1,4 @@
-# File: extrahop_connector.py
+# This source file is extrahop_connector.py.
 #
 # Copyright (c) 2018-2026 ExtraHop
 #

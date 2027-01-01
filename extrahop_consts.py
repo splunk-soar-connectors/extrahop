@@ -1,4 +1,4 @@
-# File: extrahop_consts.py
+# This source file is extrahop_consts.py.
 #
 # Copyright (c) 2018-2026 ExtraHop
 #

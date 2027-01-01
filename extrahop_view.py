@@ -1,4 +1,4 @@
-# File: extrahop_view.py
+# This source file is extrahop_view.py.
 #
 # Copyright (c) 2018-2026 ExtraHop
 #
